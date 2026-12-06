@@ -72,7 +72,8 @@ function start(){
   var q=S.focus?pool.map(function(w){var p=P[w.h],sc=p?p.s-(p.w>p.c?2:0):-1;return{w:w,k:sc+Math.random()*2}}).sort(function(a,b){return a.k-b.k}).map(function(x){return x.w}):sh(pool);
   G={pool:pool,q:sh(q.slice(0,S.n)),i:0,ok:0,bad:[],step:S.mode==="tr"?"tr":"py",fail:false,lock:false};quiz();
 }
-function opts(c,key){var seen={};seen[c[key]]=1;var o=[c];sh(G.pool).forEach(function(x){if(o.length<4&&!seen[x[key]]){seen[x[key]]=1;o.push(x)}});return sh(o)}
+function fld(key){return key==="py"?"p":"t"}
+function opts(c,key){var f=fld(key),seen={};seen[c[f]]=1;var o=[c];sh(G.pool).forEach(function(x){if(o.length<4&&!seen[x[f]]){seen[x[f]]=1;o.push(x)}});return sh(o)}
 
 function nrm(s){return s.toLowerCase().replace(/\([^)]*\)/g,"").replace(/[^a-z0-9' -]/g,"").replace(/\s+/g," ").trim()}
 function strip(s){return s.replace(/^(to|the|a|an) /,"")}
@@ -103,7 +104,7 @@ function quiz(){
   var c=G.q[G.i],key=G.step,typ=S.type==="in";
   var hint=(S.mode==="both"&&key==="tr")?esc(c.p):(key==="py"?"Wie liest man das?":"Was bedeutet das?"),body;
   if(typ)body='<input class="ti" id="ti" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+(key==="py"?"Pinyin, z. B. ni3 hao3":"Bedeutung auf Englisch")+'"><button class="btn" id="ck" style="margin-top:12px">Prüfen</button><button class="btn ghost" id="dk">Weiß nicht</button>';
-  else body='<div class="opts">'+opts(c,key).map(function(x){return '<button class="opt" data-h="'+esc(x.h)+'">'+esc(x[key])+'</button>'}).join("")+'</div>';
+  else body='<div class="opts">'+opts(c,key).map(function(x){return '<button class="opt" data-h="'+esc(x.h)+'">'+esc(x[fld(key)])+'</button>'}).join("")+'</div>';
   $.innerHTML='<div class="top"><span>'+(G.i+1)+' / '+G.q.length+'</span><span>✓ '+G.ok+'</span></div><div class="bar"><i style="width:'+(G.i/G.q.length*100)+'%"></i></div><div class="q"><div class="hz">'+esc(c.h)+'</div><div class="hint">'+hint+'</div></div>'+body+'<div id="nx"></div><div class="sp"></div><button class="btn ghost" id="end">Beenden</button>';
   G.lock=false;
   document.getElementById("end").onclick=setup;
