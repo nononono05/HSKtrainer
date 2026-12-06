@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HSK Trainer</title>
+<style>
+:root{--bg:#faf7f5;--card:#fff;--tx:#231f20;--mu:#7a7071;--ac:#d7263d;--acs:#fde8eb;--ok:#2e9e5b;--oks:#dff5e8;--bd:#e6dfdc}
+@media (prefers-color-scheme:dark){:root{--bg:#171415;--card:#241f21;--tx:#f3eeee;--mu:#a09596;--acs:#3b1b21;--oks:#17321f;--bd:#382f32}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:480px;min-height:100vh;padding:calc(20px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
+h1{font-size:26px;margin:8px 0 4px}.sub{color:var(--mu);margin:0 0 18px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:20px 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1 1 30%;padding:13px 8px;border-radius:14px;border:2px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px;font-weight:600;text-align:center;cursor:pointer}
+.chip.on{border-color:var(--ac);background:var(--acs);color:var(--ac)}
+.chip small{display:block;font-weight:400;color:var(--mu);font-size:12px;margin-top:2px}
+.btn{width:100%;padding:16px;border:0;border-radius:16px;background:var(--ac);color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-top:24px}
+.btn:disabled{opacity:.4}
+.btn.ghost{background:transparent;color:var(--mu);border:2px solid var(--bd);margin-top:10px;font-size:15px;padding:12px}
+.top{display:flex;justify-content:space-between;color:var(--mu);font-size:14px}
+.bar{height:6px;background:var(--bd);border-radius:3px;margin:10px 0 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.q{text-align:center;margin:24px 0 20px;padding:28px 12px;background:var(--card);border:2px solid var(--bd);border-radius:22px}
+.hz{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:60px;line-height:1.15}
+.hint{color:var(--mu);margin-top:8px;font-size:15px;min-height:22px}
+.opts{display:grid;gap:10px}
+.opt{padding:15px;border-radius:14px;border:2px solid var(--bd);background:var(--card);color:var(--tx);font-size:17px;text-align:center;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:var(--oks)}.opt.no{border-color:var(--ac);background:var(--acs)}
+.ti{width:100%;padding:15px;font-size:20px;border-radius:14px;border:2px solid var(--bd);background:var(--card);color:var(--tx);text-align:center}.ti.okb{border-color:var(--ok);background:var(--oks)}.ti.nob{border-color:var(--ac);background:var(--acs)}
+.sp{flex:1;min-height:12px}
+.big{font-size:56px;font-weight:800;text-align:center;margin:16px 0 4px}
+.li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.li b{font-family:"PingFang SC","Noto Sans SC",sans-serif;font-size:20px;white-space:nowrap}.li span{color:var(--mu);text-align:right}
+.tg{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px}.tg input{width:20px;height:20px;accent-color:var(--ac)}
+</style>
+</head>
+<body>
+<div id="app">Lade Vokabeln …</div>
+<script>
+var KEY="hsk_progress_v1",SKEY="hsk_settings_v1",W={},P={},S={levels:[1],mode:"tr",type:"mc",n:20,focus:true},G=null,$=document.getElementById("app");
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+P=ld(KEY,{});S=Object.assign(S,ld(SKEY,{}));
+function sh(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function sure(w){var p=P[w.h];return p&&p.s>=3}
+fetch("vocab.json").then(function(r){return r.json()}).then(function(d){
+  Object.keys(d).forEach(function(l){W[l]=d[l].map(function(x){return{h:x[0],p:x[1],t:x[2],l:+l}})});setup()
+}).catch(function(){$.textContent="vocab.json konnte nicht geladen werden (index.html über einen Server/Netlify öffnen, nicht per file://)."});
+
+function setup(){
+  var lv=[1,2,3,4,5,6].map(function(l){var k=W[l].filter(sure).length;return '<button class="chip'+(S.levels.indexOf(l)>-1?' on':'')+'" data-l="'+l+'">HSK '+l+'<small>'+k+' / '+W[l].length+' sicher</small></button>'}).join("");
+  var md=[["tr","Bedeutung"],["py","Lesung"],["both","Beides"]].map(function(m){return '<button class="chip'+(S.mode===m[0]?' on':'')+'" data-m="'+m[0]+'">'+m[1]+'</button>'}).join("");
+  var ty=[["mc","Auswahl"],["in","Tippen"]].map(function(m){return '<button class="chip'+(S.type===m[0]?' on':'')+'" data-t="'+m[0]+'">'+m[1]+'</button>'}).join("");
+  var ns=[10,20,50,100].map(function(n){return '<button class="chip'+(S.n===n?' on':'')+'" data-n="'+n+'">'+n+'</button>'}).join("");
+  $.innerHTML='<h1>汉语 HSK Trainer</h1><p class="sub">Level wählen (mehrere möglich), dann Modus.</p><div class="row">'+lv+'</div><h2>Antwortart</h2><div class="row">'+ty+'</div><h2>Abfragen</h2><div class="row">'+md+'</div><h2>Anzahl Fragen</h2><div class="row">'+ns+'</div><label class="tg"><input type="checkbox" id="fc"'+(S.focus?' checked':'')+'> Neue und schwache Wörter bevorzugen</label><div class="sp"></div><button class="btn" id="go"'+(S.levels.length?'':' disabled')+'>Los geht’s</button><button class="btn ghost" id="ex">Fortschritt exportieren</button><button class="btn ghost" id="im" style="margin-top:8px">Fortschritt importieren</button><input type="file" id="fi" accept=".json" hidden>';
+  $.querySelectorAll("[data-l]").forEach(function(b){b.onclick=function(){var l=+b.dataset.l,i=S.levels.indexOf(l);if(i>-1)S.levels.splice(i,1);else S.levels.push(l);sv(SKEY,S);setup()}});
+  $.querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){S.mode=b.dataset.m;sv(SKEY,S);setup()}});
+  $.querySelectorAll("[data-t]").forEach(function(b){b.onclick=function(){S.type=b.dataset.t;sv(SKEY,S);setup()}});
+  $.querySelectorAll("[data-n]").forEach(function(b){b.onclick=function(){S.n=+b.dataset.n;sv(SKEY,S);setup()}});
+  document.getElementById("fc").onchange=function(e){S.focus=e.target.checked;sv(SKEY,S)};
+  document.getElementById("go").onclick=start;
+  document.getElementById("ex").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(P)],{type:"application/json"}));a.download="hsk-fortschritt.json";a.click()};
+  var fi=document.getElementById("fi");document.getElementById("im").onclick=function(){fi.click()};
+  fi.onchange=function(){var f=fi.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{P=JSON.parse(r.result);sv(KEY,P);setup()}catch(e){alert("Datei ungültig")}};r.readAsText(f)};
+}
+
+function start(){
+  var pool=[];S.levels.forEach(function(l){pool=pool.concat(W[l])});
+  var q=S.focus?pool.map(function(w){var p=P[w.h],sc=p?p.s-(p.w>p.c?2:0):-1;return{w:w,k:sc+Math.random()*2}}).sort(function(a,b){return a.k-b.k}).map(function(x){return x.w}):sh(pool);
+  G={pool:pool,q:sh(q.slice(0,S.n)),i:0,ok:0,bad:[],step:S.mode==="tr"?"tr":"py",fail:false,lock:false};quiz();
+}
+function opts(c,key){var seen={};seen[c[key]]=1;var o=[c];sh(G.pool).forEach(function(x){if(o.length<4&&!seen[x[key]]){seen[x[key]]=1;o.push(x)}});return sh(o)}
+
+function nrm(s){return s.toLowerCase().replace(/\([^)]*\)/g,"").replace(/[^a-z0-9' -]/g,"").replace(/\s+/g," ").trim()}
+function strip(s){return s.replace(/^(to|the|a|an) /,"")}
+function cmpTr(v,t){
+  var u=strip(nrm(v));if(u.length<2)return{ok:false};
+  var segs=t.split(/[;,\/]/).map(function(s){return strip(nrm(s))}).filter(Boolean);
+  for(var i=0;i<segs.length;i++){
+    if(segs[i]===u)return{ok:true};
+    if(u.length>=3&&segs[i].split(" ").indexOf(u)>-1)return{ok:true};
+  }
+  return{ok:false};
+}
+function pyBase(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/v/g,"u").replace(/[^a-z]/g,"")}
+function tones(s){
+  var d=s.match(/[1-4]/g);if(d)return d;
+  var m=s.toLowerCase().normalize("NFD").match(/[\u0304\u0301\u030c\u0300]/g)||[];
+  var map={"\u0304":"1","\u0301":"2","\u030c":"3","\u0300":"4"};
+  return m.map(function(x){return map[x]});
+}
+function cmpPy(v,p){
+  if(pyBase(v)!==pyBase(p))return{ok:false};
+  var vt=tones(v);
+  if(!vt.length)return{ok:true,note:"Töne nicht geprüft – richtig wäre: "+p};
+  return tones(p).join("")===vt.join("")?{ok:true}:{ok:false};
+}
+
+function quiz(){
+  var c=G.q[G.i],key=G.step,typ=S.type==="in";
+  var hint=(S.mode==="both"&&key==="tr")?esc(c.p):(key==="py"?"Wie liest man das?":"Was bedeutet das?"),body;
+  if(typ)body='<input class="ti" id="ti" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+(key==="py"?"Pinyin, z. B. ni3 hao3":"Bedeutung auf Englisch")+'"><button class="btn" id="ck" style="margin-top:12px">Prüfen</button><button class="btn ghost" id="dk">Weiß nicht</button>';
+  else body='<div class="opts">'+opts(c,key).map(function(x){return '<button class="opt" data-h="'+esc(x.h)+'">'+esc(x[key])+'</button>'}).join("")+'</div>';
+  $.innerHTML='<div class="top"><span>'+(G.i+1)+' / '+G.q.length+'</span><span>✓ '+G.ok+'</span></div><div class="bar"><i style="width:'+(G.i/G.q.length*100)+'%"></i></div><div class="q"><div class="hz">'+esc(c.h)+'</div><div class="hint">'+hint+'</div></div>'+body+'<div id="nx"></div><div class="sp"></div><button class="btn ghost" id="end">Beenden</button>';
+  G.lock=false;
+  document.getElementById("end").onclick=setup;
+  if(typ){
+    var ti=document.getElementById("ti");ti.focus();
+    ti.onkeydown=function(e){if(e.key==="Enter")checkIn(c,key,false)};
+    document.getElementById("ck").onclick=function(){checkIn(c,key,false)};
+    document.getElementById("dk").onclick=function(){checkIn(c,key,true)};
+  }else $.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){answer(b,c,key)}});
+}
+function cont(key){if(S.mode==="both"&&key==="py"){G.step="tr";quiz()}else next(!G.fail)}
+function checkIn(c,key,skip){
+  if(G.lock)return;var ti=document.getElementById("ti");
+  if(!skip&&!ti.value.trim())return;
+  G.lock=true;ti.disabled=true;document.getElementById("ck").disabled=true;document.getElementById("dk").disabled=true;
+  var res=skip?{ok:false}:(key==="py"?cmpPy(ti.value,c.p):cmpTr(ti.value,c.t));
+  ti.classList.add(res.ok?"okb":"nob");
+  if(!res.ok)G.fail=true;
+  var nx=document.getElementById("nx");
+  if(res.ok&&!res.note){setTimeout(function(){cont(key)},650);return}
+  nx.innerHTML='<div class="hint" style="text-align:center">'+(res.ok?esc(res.note):esc(c.p)+' · '+esc(c.t))+'</div><button class="btn" id="n" style="margin-top:12px">Weiter</button>';
+  document.getElementById("n").onclick=function(){cont(key)};
+}
+function answer(b,c,key){
+  if(G.lock)return;G.lock=true;var right=b.dataset.h===c.h;
+  $.querySelectorAll(".opt").forEach(function(x){if(x.dataset.h===c.h)x.classList.add("ok")});
+  if(!right){b.classList.add("no");G.fail=true}
+  if(S.mode==="both"&&key==="py"){setTimeout(function(){G.step="tr";quiz()},right?650:1100);return}
+  if(!G.fail){setTimeout(function(){next(true)},650);return}
+  document.getElementById("nx").innerHTML='<div class="hint" style="text-align:center">'+esc(c.p)+' · '+esc(c.t)+'</div><button class="btn" id="n" style="margin-top:12px">Weiter</button>';
+  document.getElementById("n").onclick=function(){next(false)};
+}
+function next(good){
+  var c=G.q[G.i],p=P[c.h]||(P[c.h]={c:0,w:0,s:0});
+  if(good){G.ok++;p.c++;p.s++}else{G.bad.push(c);p.w++;p.s=0}
+  sv(KEY,P);G.i++;G.fail=false;G.step=S.mode==="tr"?"tr":"py";
+  if(G.i>=G.q.length)result();else quiz();
+}
+function result(){
+  var pct=Math.round(G.ok/G.q.length*100);
+  var bad=G.bad.map(function(c){return '<div class="li"><b>'+esc(c.h)+'</b><span>'+esc(c.p)+'<br>'+esc(c.t)+'</span></div>'}).join("");
+  $.innerHTML='<h1 style="text-align:center">Geschafft!</h1><div class="big">'+pct+'%</div><p class="sub" style="text-align:center">'+G.ok+' von '+G.q.length+' richtig</p>'+(bad?'<h2>Nochmal anschauen</h2>'+bad:'')+'<div class="sp"></div><button class="btn" id="again">Nochmal</button><button class="btn ghost" id="menu">Zur Auswahl</button>';
+  document.getElementById("again").onclick=start;document.getElementById("menu").onclick=setup;
+}
+</script>
+</body>
+</html>
